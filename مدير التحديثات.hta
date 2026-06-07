@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>مدير تحديثات البرامج</title>
+    <HTA:APPLICATION
+        ID="UpdateManager"
+        APPLICATIONNAME="مدير تحديثات البرامج"
+        BORDER="thin"
+        BORDERSTYLE="normal"
+        CAPTION="yes"
+        CONTEXTMENU="yes"
+        ICON=""
+        MAXIMIZEBUTTON="yes"
+        MINIMIZEBUTTON="yes"
+        SHOWINTASKBAR="yes"
+        SINGLEINSTANCE="yes"
+        SYSMENU="yes"
+        WINDOWSTATE="maximize"
+    >
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --bg-hover: #1e2d4a;
+            --text-primary: #e8e8f0;
+            --text-secondary: #a0a0b8;
+            --text-muted: #6b6b80;
+            --accent-1: #6c63ff;
+            --accent-2: #00d4aa;
+            --accent-3: #ff6b6b;
+            --gradient-1: linear-gradient(135deg, #6c63ff, #00d4aa);
+            --gradient-2: linear-gradient(135deg, #ff6b6b, #ffa94d);
+            --gradient-btn: linear-gradient(135deg, #6c63ff, #7c6fff);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            --shadow-hover: 0 12px 48px rgba(108, 99, 255, 0.2);
+            --radius: 16px;
+            --radius-sm: 10px;
+            --radius-xs: 6px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Tahoma', 'Arial', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background:
+                radial-gradient(circle at 20% 50%, rgba(108, 99, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(0, 212, 170, 0.06) 0%, transparent 50%),
+                radial-gradient(circle at 50% 80%, rgba(255, 107, 107, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 40px 20px 60px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        .header-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--gradient-1);
+            color: white;
+            margin-bottom: 16px;
+            box-shadow: 0 0 40px rgba(108, 99, 255, 0.3);
+            animation: pulseGlow 3s ease-in-out infinite;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 900;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+            color: transparent;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.05rem;
+            font-weight: 500;
+        }
+
+        .search-section {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 30px;
+            animation: fadeInUp 0.6s ease 0.2s both;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 16px 40px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            font-family: 'Segoe UI', 'Tahoma', sans-serif;
+            color: white;
+            background: var(--gradient-btn);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 20px rgba(108, 99, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .btn-primary:hover:not(:disabled)::before { opacity: 1; }
+        .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+        .btn-primary:active:not(:disabled) { transform: translateY(0); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .btn-primary svg { flex-shrink: 0; }
+
+        .status-message {
+            text-align: center;
+            padding: 14px 24px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 20px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            animation: fadeIn 0.3s ease;
+            white-space: pre-line;
+        }
+
+        .status-message.error { background: rgba(255, 107, 107, 0.12); color: #ff8a8a; border: 1px solid rgba(255, 107, 107, 0.2); }
+        .status-message.success { background: rgba(0, 212, 170, 0.12); color: #00d4aa; border: 1px solid rgba(0, 212, 170, 0.2); }
+        .status-message.info { background: rgba(108, 99, 255, 0.12); color: #8b85ff; border: 1px solid rgba(108, 99, 255, 0.2); }
+
+        .progress-section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 30px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(108, 99, 255, 0.1);
+            animation: fadeIn 0.3s ease;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--gradient-1);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            background-size: 200% 100%;
+            animation: shimmer 1.5s ease-in-out infinite;
+        }
+
+        .progress-text {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+
+        .results-section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            border: 1px solid rgba(108, 99, 255, 0.1);
+            overflow: hidden;
+            animation: fadeInUp 0.5s ease;
+            margin-bottom: 24px;
+        }
+
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 24px;
+            background: rgba(108, 99, 255, 0.06);
+            border-bottom: 1px solid rgba(108, 99, 255, 0.1);
+        }
+
+        .results-header h2 { font-size: 1.15rem; font-weight: 700; color: var(--text-primary); }
+
+        .count-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 28px;
+            padding: 0 8px;
+            background: var(--gradient-1);
+            color: white;
+            font-size: 0.8rem;
+            font-weight: 700;
+            border-radius: 14px;
+        }
+
+        .table-wrapper { overflow-x: auto; padding: 0; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            direction: rtl;
+        }
+
+        thead th {
+            background: rgba(108, 99, 255, 0.04);
+            padding: 12px 16px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-align: right;
+            border-bottom: 1px solid rgba(108, 99, 255, 0.1);
+            white-space: nowrap;
+        }
+
+        thead th.col-number { width: 50px; text-align: center; }
+        thead th.col-check { width: 80px; text-align: center; }
+
+        tbody tr { transition: var(--transition); border-bottom: 1px solid rgba(255, 255, 255, 0.03); }
+        tbody tr:hover { background: var(--bg-hover); }
+        tbody tr:last-child { border-bottom: none; }
+
+        tbody td {
+            padding: 14px 16px;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            text-align: right;
+        }
+
+        tbody td:first-child { text-align: center; color: var(--text-muted); font-weight: 500; font-size: 0.85rem; }
+        tbody td:last-child { text-align: center; }
+
+        .program-name { font-weight: 600; }
+        .program-name small { display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 400; margin-top: 2px; }
+        .version-text { font-size: 0.85rem; color: var(--text-secondary); font-weight: 500; }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            user-select: none;
+            position: relative;
+            padding: 4px 0;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+            height: 0;
+            width: 0;
+        }
+
+        .checkmark {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: var(--radius-xs);
+            border: 2px solid var(--text-muted);
+            transition: var(--transition);
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .checkbox-label:hover .checkmark { border-color: var(--accent-1); }
+        .checkbox-label input:checked ~ .checkmark { background: var(--gradient-1); border-color: transparent; }
+
+        .checkmark::after {
+            content: '';
+            width: 5px;
+            height: 9px;
+            border: solid white;
+            border-width: 0 2px 2px 0;
+            transform: rotate(45deg) scale(0);
+            transition: var(--transition);
+            position: absolute;
+            top: 3px;
+        }
+
+        .checkbox-label input:checked ~ .checkmark::after { transform: rotate(45deg) scale(1); }
+
+        .table-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 24px;
+            background: rgba(0, 0, 0, 0.15);
+            border-top: 1px solid rgba(108, 99, 255, 0.1);
+            flex-wrap: wrap;
+        }
+
+        .select-all-label { font-weight: 500; color: var(--text-secondary); font-size: 0.9rem; }
+
+        .btn-update {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 28px;
+            font-size: 1rem;
+            font-weight: 700;
+            font-family: 'Segoe UI', 'Tahoma', sans-serif;
+            color: white;
+            background: var(--gradient-1);
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 16px rgba(0, 212, 170, 0.25);
+        }
+
+        .btn-update:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0, 212, 170, 0.35); }
+        .btn-update:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-update.updating {
+            background: var(--gradient-2);
+            box-shadow: 0 4px 16px rgba(255, 107, 107, 0.25);
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        .log-section {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            border: 1px solid rgba(108, 99, 255, 0.1);
+            overflow: hidden;
+            animation: fadeInUp 0.4s ease;
+            margin-bottom: 24px;
+        }
+
+        .log-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 24px;
+            background: rgba(108, 99, 255, 0.04);
+            border-bottom: 1px solid rgba(108, 99, 255, 0.1);
+        }
+
+        .log-header h3 { font-size: 1rem; font-weight: 700; color: var(--text-secondary); }
+
+        .btn-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-icon:hover { background: rgba(255, 107, 107, 0.12); color: #ff8a8a; border-color: rgba(255, 107, 107, 0.2); }
+
+        .log-container {
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 12px 16px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            font-size: 0.8rem;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .log-entry {
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            line-height: 1.5;
+        }
+
+        .log-entry:last-child { border-bottom: none; }
+        .log-entry .timestamp { color: var(--text-muted); margin-left: 8px; }
+        .log-entry.log-info { color: #8b85ff; }
+        .log-entry.log-success { color: #00d4aa; }
+        .log-entry.log-error { color: #ff6b6b; }
+        .log-entry.log-warning { color: #ffa94d; }
+        .log-entry.log-progress { color: var(--text-secondary); }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            border: 1px solid rgba(0, 212, 170, 0.15);
+            animation: fadeInUp 0.5s ease;
+        }
+
+        .no-results-icon { color: var(--accent-2); margin-bottom: 16px; opacity: 0.7; }
+        .no-results h3 { font-size: 1.3rem; font-weight: 700; color: var(--accent-2); margin-bottom: 8px; }
+        .no-results p { color: var(--text-secondary); font-size: 0.95rem; }
+
+        .spin { animation: spin 1.5s linear infinite; }
+
+        .hidden { display: none !important; }
+
+        @keyframes shimmer {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulseGlow { 0%, 100% { box-shadow: 0 0 40px rgba(108, 99, 255, 0.3); } 50% { box-shadow: 0 0 60px rgba(108, 99, 255, 0.5); } }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+
+        @media (max-width: 768px) {
+            .container { padding: 24px 16px 40px; }
+            .header h1 { font-size: 1.6rem; }
+            .header-icon { width: 64px; height: 64px; }
+            .btn-primary { padding: 14px 28px; font-size: 1rem; }
+            .results-header { padding: 16px; flex-direction: column; gap: 8px; text-align: center; }
+            .table-actions { flex-direction: column; padding: 16px; }
+            .btn-update { width: 100%; justify-content: center; }
+            thead th, tbody td { padding: 10px 12px; font-size: 0.85rem; }
+            thead th.col-version { display: none; }
+            tbody td:nth-child(3), tbody td:nth-child(4) { display: none; }
+        }
+
+        @media (max-width: 480px) {
+            .header h1 { font-size: 1.3rem; }
+            .btn-primary { padding: 12px 20px; font-size: 0.9rem; }
+            .table-wrapper { margin: 0 -8px; }
+            thead th, tbody td { padding: 8px; font-size: 0.8rem; }
+        }
+    </style>
+    <script language="VBScript">
+        ' Enable UTF-8 support for HTA
+        Function btoa(s)
+            btoa = CreateObject("MSXML2.DOMDocument").createElement("a")
+            btoa.dataType = "bin.base64"
+            btoa.text = s
+            btoa = btoa.text
+        End Function
+    </script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-icon">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M4 16c0 2.5 2 4 4 4h8c2 0 4-1.5 4-4" stroke="currentColor" fill="none"/>
+                    <path d="M12 3v11m0 0l-3-3m3 3l3-3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                    <circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/>
+                </svg>
+            </div>
+            <h1>مدير تحديثات البرامج</h1>
+            <p class="subtitle">تحقق من وجود تحديثات للبرامج المثبتة على جهازك</p>
+        </header>
+
+        <!-- Search Section -->
+        <section class="search-section">
+            <button id="searchBtn" class="btn-primary">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <span>البحث عن التحديثات</span>
+            </button>
+        </section>
+
+        <!-- Status Messages -->
+        <div id="statusMessage" class="status-message hidden"></div>
+
+        <!-- Progress Section -->
+        <div id="progressSection" class="progress-section hidden">
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <p id="progressText" class="progress-text">جاري البحث عن التحديثات...</p>
+        </div>
+
+        <!-- Results Table -->
+        <section id="resultsSection" class="results-section hidden">
+            <div class="results-header">
+                <h2>البرامج المتاحة للتحديث</h2>
+                <span id="countBadge" class="count-badge">0</span>
+            </div>
+            <div class="table-wrapper">
+                <table id="updatesTable">
+                    <thead>
+                        <tr>
+                            <th class="col-number">#</th>
+                            <th class="col-name">اسم البرنامج</th>
+                            <th class="col-version">الإصدار الحالي</th>
+                            <th class="col-version">الإصدار المتاح</th>
+                            <th class="col-check">تحديد</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+            <div class="table-actions">
+                <div class="select-all-wrapper">
+                    <label class="checkbox-label select-all-label">
+                        <input type="checkbox" id="selectAllCheckbox">
+                        <span class="checkmark"></span>
+                        <span>تحديد الكل</span>
+                    </label>
+                </div>
+                <button id="updateBtn" class="btn-update" disabled>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 4 23 10 17 10"/>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                    </svg>
+                    <span id="updateBtnText">تحديث البرامج المحددة</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Log Section -->
+        <section id="logSection" class="log-section hidden">
+            <div class="log-header">
+                <h3>سجل التحديث</h3>
+                <button id="clearLogBtn" class="btn-icon" title="مسح السجل">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                    </svg>
+                </button>
+            </div>
+            <div id="logContainer" class="log-container"></div>
+        </section>
+
+        <!-- No Results -->
+        <section id="noResultsSection" class="no-results hidden">
+            <div class="no-results-icon">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                    <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+            </div>
+            <h3>جميع البرامج محدثة!</h3>
+            <p>لا توجد تحديثات متاحة حالياً. جهازك يعمل بأحدث الإصدارات.</p>
+        </section>
+    </div>
+
+    <script language="JavaScript">
+        document.addEventListener('DOMContentLoaded', function() {
+            // ========== DOM REFERENCES ==========
+            var searchBtn = document.getElementById('searchBtn');
+            var statusMessage = document.getElementById('statusMessage');
+            var progressSection = document.getElementById('progressSection');
+            var progressBar = document.getElementById('progressBar');
+            var progressText = document.getElementById('progressText');
+            var resultsSection = document.getElementById('resultsSection');
+            var tableBody = document.getElementById('tableBody');
+            var countBadge = document.getElementById('countBadge');
+            var selectAllCheckbox = document.getElementById('selectAllCheckbox');
+            var updateBtn = document.getElementById('updateBtn');
+            var updateBtnText = document.getElementById('updateBtnText');
+            var logSection = document.getElementById('logSection');
+            var logContainer = document.getElementById('logContainer');
+            var clearLogBtn = document.getElementById('clearLogBtn');
+            var noResultsSection = document.getElementById('noResultsSection');
+
+            var updatesData = [];
+            var isUpdating = false;
+            var isSearching = false;
+
+            // ========== UTILITY FUNCTIONS ==========
+            function showStatus(message, type) {
+                if (!type) type = 'info';
+                statusMessage.textContent = message;
+                statusMessage.className = 'status-message ' + type;
+                statusMessage.classList.remove('hidden');
+                setTimeout(function() {
+                    statusMessage.classList.add('hidden');
+                }, 8000);
+            }
+
+            function log(message, type) {
+                if (!type) type = 'progress';
+                var now = new Date();
+                var timestamp = 
+                    String(now.getHours()).padStart(2, '0') + ':' +
+                    String(now.getMinutes()).padStart(2, '0') + ':' +
+                    String(now.getSeconds()).padStart(2, '0');
+                var entry = document.createElement('div');
+                entry.className = 'log-entry log-' + type;
+                entry.innerHTML = '<span class="timestamp">[' + timestamp + ']</span> ' + escapeHtml(message);
+                logContainer.appendChild(entry);
+                logContainer.scrollTop = logContainer.scrollHeight;
+                logSection.classList.remove('hidden');
+            }
+
+            function escapeHtml(text) {
+                var div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            function showProgress(show) {
+                if (show) progressSection.classList.remove('hidden');
+                else progressSection.classList.add('hidden');
+            }
+
+            function setProgress(value, text) {
+                progressBar.style.width = Math.min(100, Math.max(0, value)) + '%';
+                if (text) progressText.textContent = text;
+            }
+
+            function showResults(show) {
+                if (show) resultsSection.classList.remove('hidden');
+                else resultsSection.classList.add('hidden');
+            }
+
+            function showNoResults(show) {
+                if (show) noResultsSection.classList.remove('hidden');
+                else noResultsSection.classList.add('hidden');
+            }
+
+            function clearLog() {
+                logContainer.innerHTML = '';
+                logSection.classList.add('hidden');
+            }
+
+            // ========== RUN POWERSHELL COMMAND (HTA) ==========
+            function runPowerShell(scriptContent) {
+                return new Promise(function(resolve, reject) {
+                    try {
+                        var fso = new ActiveXObject('Scripting.FileSystemObject');
+                        var shell = new ActiveXObject('WScript.Shell');
+                        var tempDir = fso.GetSpecialFolder(2); // Temporary folder
+                        var tempFile = tempDir + '\\winget_output_' + Date.now() + '.tmp';
+                        var psFile = tempDir + '\\winget_script_' + Date.now() + '.ps1';
+
+                        // Write the PowerShell script to temp file
+                        var psScript = fso.CreateTextFile(psFile, true);
+                        psScript.Write(scriptContent);
+                        psScript.Close();
+
+                        log('تشغيل PowerShell...', 'progress');
+
+                        // Run PowerShell (0 = hide window, true = wait)
+                        var cmd = 'powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "' + psFile + '" > "' + tempFile + '" 2>&1';
+                        shell.Run(cmd, 0, true);
+
+                        // Read output
+                        if (fso.FileExists(tempFile)) {
+                            var file = fso.OpenTextFile(tempFile, 1);
+                            var output = file.ReadAll();
+                            file.Close();
+
+                            // Clean up
+                            try { fso.DeleteFile(tempFile); } catch(e) {}
+                            try { fso.DeleteFile(psFile); } catch(e) {}
+
+                            resolve(output);
+                        } else {
+                            // Try to read stderr from PowerShell
+                            var errFile = tempFile.replace('.tmp', '.err');
+                            var errorMsg = 'لم يتم إنشاء ملف الإخراج';
+                            if (fso.FileExists(errFile)) {
+                                var ef = fso.OpenTextFile(errFile, 1);
+                                errorMsg = ef.ReadAll();
+                                ef.Close();
+                                try { fso.DeleteFile(errFile); } catch(e) {}
+                            }
+                            reject(new Error(errorMsg));
+                        }
+                    } catch (e) {
+                        reject(new Error('خطأ في تشغيل الأمر: ' + e.message));
+                    }
+                });
+            }
+
+            // ========== FETCH UPDATES VIA WINGET ==========
+            function fetchUpdates() {
+                if (isSearching) return;
+                isSearching = true;
+                searchBtn.disabled = true;
+                searchBtn.innerHTML = 
+                    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">' +
+                        '<circle cx="12" cy="12" r="10" stroke-dasharray="31.4 31.4" class="spin"/>' +
+                    '</svg>' +
+                    '<span>جاري البحث...</span>';
+
+                showResults(false);
+                showNoResults(false);
+                showProgress(true);
+                setProgress(5, 'جاري التحضير للبحث عن التحديثات...');
+                log('═══════ بدء البحث عن التحديثات ═══════', 'info');
+
+                var psScript = 
+                    '$result = winget upgrade --accept-source-agreements 2>&1\n' +
+                    '$result | Out-String -Width 4096\n';
+
+                runPowerShell(psScript).then(function(result) {
+                    setProgress(55, 'جاري تحليل النتائج...');
+                    log('تم استلام النتائج بنجاح', 'success');
+
+                    var preview = result.substring(0, 150).replace(/\n/g, '↵ ');
+                    log('مقتطف: ' + escapeHtml(preview), 'progress');
+
+                    var parsed = parseWingetOutput(result);
+                    updatesData = parsed;
+
+                    setProgress(100, '✓ اكتمل البحث!');
+
+                    if (updatesData.length === 0) {
+                        showNoResults(true);
+                        showResults(false);
+                        log('✅ لا توجد برامج تحتاج إلى تحديث', 'success');
+                        showStatus('جميع البرامج محدثة!', 'success');
+                    } else {
+                        renderTable(updatesData);
+                        showResults(true);
+                        showNoResults(false);
+                        showStatus('✓ تم العثور على ' + updatesData.length + ' برنامج بحاجة للتحديث', 'success');
+                        log('📋 تم العثور على ' + updatesData.length + ' برنامج بحاجة للتحديث', 'success');
+                    }
+
+                    selectAllCheckbox.checked = false;
+                    updateBtn.disabled = true;
+
+                }).catch(function(error) {
+                    showProgress(false);
+                    showResults(false);
+                    showNoResults(false);
+                    var errorMsg = error.message || 'حدث خطأ أثناء البحث عن التحديثات';
+                    showStatus('✗ ' + errorMsg, 'error');
+                    log('❌ خطأ: ' + errorMsg, 'error');
+                    console.error('Fetch updates error:', error);
+                }).then(function() {
+                    isSearching = false;
+                    searchBtn.disabled = false;
+                    searchBtn.innerHTML = 
+                        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">' +
+                            '<circle cx="11" cy="11" r="8"/>' +
+                            '<line x1="21" y1="21" x2="16.65" y2="16.65"/>' +
+                        '</svg>' +
+                        '<span>البحث عن التحديثات</span>';
+                    setTimeout(function() { setProgress(0); }, 500);
+                });
+            }
+
+            // ========== PARSE WINGET OUTPUT ==========
+            function parseWingetOutput(output) {
+                if (!output || typeof output !== 'string') {
+                    log('⚠️ لم يتم استلام مخرجات من winget', 'warning');
+                    return [];
+                }
+
+                var lines = output.split(/\r?\n/);
+                var programs = [];
+                var inTable = false;
+                var afterHeader = false;
+                var headerFound = false;
+
+                log('تحليل ' + lines.length + ' سطر من النتائج...', 'progress');
+
+                for (var i = 0; i < lines.length; i++) {
+                    var line = lines[i].replace(/\r/g, '');
+
+                    // Find the table header
+                    if (!headerFound && 
+                        /Name/i.test(line) && 
+                        /Id/i.test(line) && 
+                        /Version/i.test(line) &&
+                        line.indexOf('-') === -1 &&
+                        line.indexOf('═') === -1) {
+                        
+                        var parts = line.split(/\s{2,}/).filter(function(s) { return s.trim(); });
+                        if (parts.length >= 3) {
+                            headerFound = true;
+                            inTable = true;
+                            afterHeader = true;
+                            log('✅ تم العثور على رأس الجدول في السطر ' + (i + 1), 'progress');
+                            continue;
+                        }
+                    }
+
+                    // Skip separator line after header
+                    if (inTable && afterHeader) {
+                        if (line.match(/^-{2,}/) || line.match(/^═{2,}/) || line.trim() === '') {
+                            afterHeader = false;
+                            continue;
+                        }
+                        afterHeader = false;
+                    }
+
+                    // Parse data rows
+                    if (inTable && !afterHeader) {
+                        if (line.match(/^-{2,}/) || line.match(/^═{2,}/)) break;
+                        
+                        if (!line.trim() || 
+                            /^(Épinglé|Pin|Tiers|Failed|No installed|There is|For non-admin)/i.test(line.trim()) ||
+                            line.indexOf('No installed package found') !== -1 ||
+                            line.indexOf('no updates') !== -1) {
+                            if (line.indexOf('No installed') !== -1) break;
+                            continue;
+                        }
+
+                        var columns = line.split(/\s{3,}/).map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; });
+
+                        if (columns.length >= 3) {
+                            var name = columns[0] || 'غير معروف';
+                            var id = columns[1] || '';
+                            var versionPart = columns.slice(2).join(' ').trim();
+                            
+                            var currentVersion = '';
+                            var availableVersion = '';
+
+                            var versionMatch = versionPart.match(/([^\s→\-]+)\s*(?:→|->)\s*([^\s]+)/);
+                            if (versionMatch) {
+                                currentVersion = versionMatch[1];
+                                availableVersion = versionMatch[2];
+                            } else {
+                                var versionWords = versionPart.split(/\s+/).filter(function(v) { return v; });
+                                if (versionWords.length >= 2) {
+                                    currentVersion = versionWords[0];
+                                    availableVersion = versionWords[versionWords.length - 1];
+                                } else if (versionWords.length === 1) {
+                                    availableVersion = versionWords[0];
+                                } else {
+                                    availableVersion = versionPart;
+                                }
+                            }
+
+                            if (name && name.length > 1) {
+                                programs.push({
+                                    name: name,
+                                    id: id,
+                                    currentVersion: currentVersion,
+                                    availableVersion: availableVersion,
+                                    selected: false
+                                });
+                                log('📦 ' + name + ' (' + id + ') : ' + currentVersion + ' → ' + availableVersion, 'progress');
+                            }
+                        }
+                    }
+                }
+
+                if (!headerFound) {
+                    log('⚠️ لم يتم العثور على جدول البرامج في المخرجات', 'warning');
+                    log('📄 أول 300 حرف من المخرجات:', 'warning');
+                    log(escapeHtml(output.substring(0, 300)), 'warning');
+                }
+
+                log('✅ تم تحليل البيانات: ' + programs.length + ' برنامج', 'success');
+                return programs;
+            }
+
+            // ========== RENDER TABLE ==========
+            function renderTable(data) {
+                tableBody.innerHTML = '';
+                countBadge.textContent = data.length;
+
+                for (var i = 0; i < data.length; i++) {
+                    var program = data[i];
+                    var row = document.createElement('tr');
+                    
+                    var nameDisplay = program.id 
+                        ? '<span class="program-name">' + escapeHtml(program.name) + ' <small>' + escapeHtml(program.id) + '</small></span>'
+                        : '<span class="program-name">' + escapeHtml(program.name) + '</span>';
+                    
+                    row.innerHTML = 
+                        '<td>' + (i + 1) + '</td>' +
+                        '<td>' + nameDisplay + '</td>' +
+                        '<td><span class="version-text">' + escapeHtml(program.currentVersion || '—') + '</span></td>' +
+                        '<td><span class="version-text">' + escapeHtml(program.availableVersion || '—') + '</span></td>' +
+                        '<td>' +
+                            '<label class="checkbox-label">' +
+                                '<input type="checkbox" class="program-checkbox" data-index="' + i + '">' +
+                                '<span class="checkmark"></span>' +
+                            '</label>' +
+                        '</td>';
+                    
+                    tableBody.appendChild(row);
+                }
+
+                // Attach events
+                var checkboxes = document.querySelectorAll('.program-checkbox');
+                for (var j = 0; j < checkboxes.length; j++) {
+                    checkboxes[j].addEventListener('change', handleCheckboxChange);
+                }
+            }
+
+            // ========== HANDLE CHECKBOX ==========
+            function handleCheckboxChange() {
+                var checkboxes = document.querySelectorAll('.program-checkbox');
+                var checkedCount = document.querySelectorAll('.program-checkbox:checked').length;
+                
+                selectAllCheckbox.checked = (checkedCount === checkboxes.length && checkboxes.length > 0);
+                selectAllCheckbox.indeterminate = (checkedCount > 0 && checkedCount < checkboxes.length);
+                
+                updateBtn.disabled = (checkedCount === 0 || isUpdating);
+                updateBtnText.textContent = checkedCount > 0 
+                    ? 'تحديث (' + checkedCount + ') برنامج'
+                    : 'تحديث البرامج المحددة';
+            }
+
+            // ========== SELECT ALL ==========
+            selectAllCheckbox.addEventListener('change', function() {
+                var checkboxes = document.querySelectorAll('.program-checkbox');
+                for (var i = 0; i < checkboxes.length; i++) {
+                    checkboxes[i].checked = selectAllCheckbox.checked;
+                }
+                handleCheckboxChange();
+            });
+
+            // ========== UPDATE SELECTED ==========
+            function updateSelected() {
+                if (isUpdating) return;
+                
+                var selectedCheckboxes = document.querySelectorAll('.program-checkbox:checked');
+                if (selectedCheckboxes.length === 0) return;
+                
+                isUpdating = true;
+                updateBtn.disabled = true;
+                updateBtn.classList.add('updating');
+                searchBtn.disabled = true;
+                
+                var selectedIndices = [];
+                for (var s = 0; s < selectedCheckboxes.length; s++) {
+                    selectedIndices.push(parseInt(selectedCheckboxes[s].dataset.index));
+                }
+                
+                // Disable all checkboxes
+                var allCheckboxes = document.querySelectorAll('.program-checkbox');
+                for (var d = 0; d < allCheckboxes.length; d++) {
+                    allCheckboxes[d].disabled = true;
+                }
+                selectAllCheckbox.disabled = true;
+                
+                log('═══════ بدء عملية التحديث ═══════', 'info');
+                log('🔄 سيتم تحديث ' + selectedIndices.length + ' برنامج...', 'info');
+                showProgress(true);
+                
+                var successCount = 0;
+                var failCount = 0;
+                var currentIndex = 0;
+                
+                function updateNext() {
+                    if (currentIndex >= selectedIndices.length) {
+                        // Done
+                        setProgress(100, '✓ اكتملت عملية التحديث!');
+                        
+                        var summary = '';
+                        if (successCount > 0) summary += '✅ تم تحديث ' + successCount + ' برنامج بنجاح. ';
+                        if (failCount > 0) summary += '❌ فشل تحديث ' + failCount + ' برنامج.';
+                        
+                        var summaryType = failCount === 0 ? 'success' : (successCount > 0 ? 'info' : 'error');
+                        showStatus(summary || 'لم يتم تحديث أي برنامج', summaryType);
+                        
+                        log('─────────────────────────────────', 'info');
+                        log(summary || '⚠️ لم يتم تحديث أي برنامج', summaryType);
+                        log('═══════ انتهت عملية التحديث ═══════', 'info');
+                        
+                        // Reset
+                        isUpdating = false;
+                        updateBtn.classList.remove('updating');
+                        updateBtn.disabled = true;
+                        updateBtnText.textContent = 'تحديث البرامج المحددة';
+                        
+                        var remainingCheckboxes = document.querySelectorAll('.program-checkbox:not(:disabled)');
+                        for (var r = 0; r < remainingCheckboxes.length; r++) {
+                            remainingCheckboxes[r].disabled = false;
+                        }
+                        selectAllCheckbox.disabled = false;
+                        selectAllCheckbox.checked = false;
+                        selectAllCheckbox.indeterminate = false;
+                        
+                        searchBtn.disabled = false;
+                        
+                        setTimeout(function() {
+                            showProgress(false);
+                            setProgress(0);
+                        }, 3000);
+                        
+                        return;
+                    }
+                    
+                    var idx = selectedIndices[currentIndex];
+                    var program = updatesData[idx];
+                    
+                    var progressVal = ((currentIndex + 1) / selectedIndices.length) * 100;
+                    setProgress(progressVal, 'جاري تحديث: ' + program.name + ' (' + (currentIndex + 1) + '/' + selectedIndices.length + ')');
+                    
+                    log('⬇️ جاري تحديث: ' + program.name + '...', 'progress');
+                    updateBtnText.textContent = 'جاري التحديث... (' + (currentIndex + 1) + '/' + selectedIndices.length + ')';
+                    
+                    var cmd;
+                    if (program.id) {
+                        cmd = 'winget upgrade --id "' + program.id + '" --accept-source-agreements --accept-package-agreements 2>&1';
+                    } else {
+                        cmd = 'winget upgrade --name "' + program.name + '" --accept-source-agreements --accept-package-agreements 2>&1';
+                    }
+                    
+                    var psScript = '$result = ' + cmd + '\n$result | Out-String -Width 4096\n';
+                    
+                    runPowerShell(psScript).then(function() {
+                        log('✅ تم تحديث: ' + program.name, 'success');
+                        successCount++;
+                        
+                        // Mark row
+                        var rows = tableBody.querySelectorAll('tr');
+                        if (rows[idx]) {
+                            var row = rows[idx];
+                            var checkbox = row.querySelector('.program-checkbox');
+                            if (checkbox) {
+                                checkbox.checked = false;
+                                checkbox.disabled = true;
+                                var checkmark = row.querySelector('.checkmark');
+                                if (checkmark) {
+                                    checkmark.style.borderColor = '#00d4aa';
+                                    checkmark.style.background = 'rgba(0, 212, 170, 0.15)';
+                                }
+                            }
+                            row.style.opacity = '0.6';
+                            row.style.background = 'rgba(0, 212, 170, 0.08)';
+                        }
+                        
+                        currentIndex++;
+                        updateNext();
+                        
+                    }).catch(function(error) {
+                        log('❌ فشل تحديث: ' + program.name + ' - ' + (error.message || 'خطأ غير معروف'), 'error');
+                        failCount++;
+                        
+                        var rows = tableBody.querySelectorAll('tr');
+                        if (rows[idx]) {
+                            rows[idx].style.background = 'rgba(255, 107, 107, 0.08)';
+                        }
+                        
+                        currentIndex++;
+                        updateNext();
+                    });
+                }
+                
+                updateNext();
+            }
+
+            // ========== EVENT LISTENERS ==========
+            searchBtn.addEventListener('click', fetchUpdates);
+            updateBtn.addEventListener('click', updateSelected);
+            clearLogBtn.addEventListener('click', clearLog);
+
+            // Keyboard shortcuts
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey && e.key === 'Enter' && !updateBtn.disabled) {
+                    updateSelected();
+                }
+                if (e.ctrlKey && e.key === 'f') {
+                    e.preventDefault();
+                    fetchUpdates();
+                }
+            });
+
+            // ========== INIT ==========
+            log('📋 مدير تحديثات البرامج جاهز', 'info');
+            log('💡 انقر على "البحث عن التحديثات" للبدأ', 'info');
+            log('💡 اختصارات: Ctrl+F للبحث، Ctrl+Enter للتحديث', 'info');
+            log('✅ HTA mode - جميع الأوامر المحلية متاحة', 'success');
+        });
+    </script>
+    <script language="VBScript">
+        ' VBScript helper for UTF-8 support
+        Sub Window_OnLoad()
+            ' Maximize window
+            window.resizeTo screen.availWidth, screen.availHeight
+            window.moveTo 0, 0
+        End Sub
+    </script>
+</body>
+</html>

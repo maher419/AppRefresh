@@ -1,0 +1,16 @@
+{
+  "name": "software-update-manager",
+  "version": "2.0.0",
+  "description": "مدير تحديثات البرامج - واجهة ويب لـ winget",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["winget", "updates", "windows", "arabic"],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

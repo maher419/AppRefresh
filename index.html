@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدير تحديثات البرامج</title>
+    <meta name="description" content="تحقق من وجود تحديثات للبرامج المثبتة على جهازك وقم بتحديثها بسهولة">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c63ff' stroke-width='1.5'><path d='M4 16c0 2.5 2 4 4 4h8c2 0 4-1.5 4-4'/><path d='M12 3v11m0 0l-3-3m3 3l3-3' stroke-linecap='round' stroke-linejoin='round'/><circle cx='12' cy='19' r='1.5' fill='%236c63ff' stroke='none'/></svg>">
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+
+        <!-- ===== HEADER ===== -->
+        <header class="header">
+            <div class="header-icon" aria-hidden="true">
+                <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M4 16c0 2.5 2 4 4 4h8c2 0 4-1.5 4-4" stroke="currentColor" fill="none"/>
+                    <path d="M12 3v11m0 0l-3-3m3 3l3-3"
+                          stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                    <circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/>
+                </svg>
+            </div>
+            <h1>مدير تحديثات البرامج</h1>
+            <p class="subtitle">تحقق من وجود تحديثات للبرامج المثبتة على جهازك وقم بتثبيتها بنقرة واحدة</p>
+        </header>
+
+        <!-- ===== STATS BAR ===== -->
+        <div id="statsBar" class="stats-bar hidden">
+            <div class="stat-item">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                <span>آخر فحص: <strong id="lastCheckTime">—</strong></span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                <span>تم تحديثها: <strong id="totalUpdatedCount">0</strong></span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item stat-server" id="serverStatus">
+                <span class="status-dot" id="serverDot"></span>
+                <span id="serverStatusText">جاري الاتصال...</span>
+            </div>
+        </div>
+
+        <!-- ===== SEARCH SECTION ===== -->
+        <section class="search-section">
+            <button id="searchBtn" class="btn-primary" aria-label="البحث عن تحديثات">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <span>البحث عن التحديثات</span>
+            </button>
+            <div class="keyboard-hint" aria-label="اختصار لوحة المفاتيح">
+                <kbd>Ctrl</kbd>+<kbd>R</kbd>
+            </div>
+        </section>
+
+        <!-- ===== STATUS MESSAGE ===== -->
+        <div id="statusMessage" class="status-message hidden" role="alert" aria-live="polite"></div>
+
+        <!-- ===== PROGRESS SECTION ===== -->
+        <div id="progressSection" class="progress-section hidden" aria-live="polite">
+            <div class="progress-bar-container" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="progressBarRole">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            <p id="progressText" class="progress-text">جاري البحث عن التحديثات...</p>
+        </div>
+
+        <!-- ===== RESULTS SECTION ===== -->
+        <section id="resultsSection" class="results-section hidden" aria-label="نتائج التحديثات">
+            <div class="results-header">
+                <div class="results-title-group">
+                    <h2>البرامج المتاحة للتحديث</h2>
+                    <span id="countBadge" class="count-badge" aria-label="عدد البرامج">0</span>
+                </div>
+                <!-- Filter -->
+                <div class="filter-wrapper">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="filter-icon">
+                        <circle cx="11" cy="11" r="8"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                    <input
+                        type="text"
+                        id="filterInput"
+                        class="filter-input"
+                        placeholder="تصفية البرامج..."
+                        aria-label="تصفية قائمة البرامج"
+                    >
+                    <button id="clearFilterBtn" class="clear-filter-btn hidden" aria-label="مسح التصفية">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-wrapper">
+                <table id="updatesTable" aria-label="جدول التحديثات المتاحة">
+                    <thead>
+                        <tr>
+                            <th class="col-number" scope="col">#</th>
+                            <th class="col-name" scope="col">
+                                <button class="sort-btn" data-sort="name" aria-label="ترتيب حسب الاسم">
+                                    اسم البرنامج
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 10l5-5 5 5"/><path d="M7 14l5 5 5-5"/></svg>
+                                </button>
+                            </th>
+                            <th class="col-version" scope="col">الإصدار الحالي</th>
+                            <th class="col-version" scope="col">الإصدار المتاح</th>
+                            <th class="col-source" scope="col">المصدر</th>
+                            <th class="col-check" scope="col">تحديد</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- Rows inserted by JS -->
+                    </tbody>
+                </table>
+                <div id="filterEmpty" class="filter-empty hidden">
+                    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <p>لا توجد نتائج تطابق "<span id="filterEmptyTerm"></span>"</p>
+                </div>
+            </div>
+
+            <div class="table-actions">
+                <div class="select-all-wrapper">
+                    <label class="checkbox-label select-all-label" for="selectAllCheckbox">
+                        <input type="checkbox" id="selectAllCheckbox">
+                        <span class="checkmark"></span>
+                        <span>تحديد الكل</span>
+                    </label>
+                    <span id="selectedCount" class="selected-count hidden">(<span id="selectedNum">0</span> محدد)</span>
+                </div>
+                <button id="updateBtn" class="btn-update" disabled aria-label="تحديث البرامج المحددة">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 4 23 10 17 10"/>
+                        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                    </svg>
+                    <span id="updateBtnText">تحديث البرامج المحددة</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- ===== LOG SECTION ===== -->
+        <section id="logSection" class="log-section hidden" aria-label="سجل العمليات">
+            <div class="log-header">
+                <h3>سجل العمليات</h3>
+                <div class="log-actions">
+                    <button id="toggleLogBtn" class="btn-icon" title="إخفاء/إظهار السجل" aria-label="تبديل ظهور السجل">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+                    </button>
+                    <button id="clearLogBtn" class="btn-icon btn-danger" title="مسح السجل" aria-label="مسح السجل">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="3 6 5 6 21 6"/>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <div id="logContainer" class="log-container" role="log" aria-live="polite"></div>
+        </section>
+
+        <!-- ===== NO RESULTS ===== -->
+        <section id="noResultsSection" class="no-results hidden" aria-live="polite">
+            <div class="no-results-icon" aria-hidden="true">
+                <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                    <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+            </div>
+            <h3>جميع البرامج محدثة!</h3>
+            <p>لا توجد تحديثات متاحة حالياً. جهازك يعمل بأحدث الإصدارات.</p>
+        </section>
+
+    </div><!-- /container -->
+
+    <!-- ===== CONFIRM MODAL ===== -->
+    <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-dialog">
+            <div class="modal-icon" aria-hidden="true">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <polyline points="23 4 23 10 17 10"/>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                </svg>
+            </div>
+            <h2 id="modalTitle">تأكيد التحديث</h2>
+            <p id="modalBody">هل أنت متأكد من رغبتك في تحديث البرامج المحددة؟</p>
+            <div class="modal-programs" id="modalPrograms"></div>
+            <div class="modal-actions">
+                <button id="modalCancel" class="btn-modal-cancel">إلغاء</button>
+                <button id="modalConfirm" class="btn-modal-confirm">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                    تأكيد التحديث
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
